@@ -1,6 +1,6 @@
 use crate::log_error;
 
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct Texture {
     pub texture_type: TextureType,
     pub hash: u32,
@@ -54,11 +54,23 @@ impl Texture {
     }
 }
 
+impl Default for Texture {
+    fn default() -> Self {
+        Self {
+            texture_type: TextureType::default(),
+            hash: 0,
+            width: 1,
+            height: 1,
+            pixel_data: vec![[255, 255, 255, 255]],
+        }
+    }
+}
+
 #[derive(Clone, Copy, Default, PartialEq)]
 pub enum TextureType {
     #[default]
     BaseColor,
-    Transparency,
+    Opacity,
     Roughness,
     Metallic,
     Emission,

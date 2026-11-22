@@ -78,8 +78,7 @@ impl From<OBJ> for Scene {
         BVH::build(&mut scene);
 
         // Find emissive triangles
-        // TODO: Extend this to work with emission textures, for now they would be useless due to
-        // some OBJ exporters overwriting the "Ke" parameter when an emission texture is present
+        // TODO: Extend this to work with emission textures
         for (index, tri) in scene.tris.iter().enumerate() {
             let material = scene.materials[tri.material_id as usize];
             if material.emission.max_element() > 0.0 {
@@ -87,10 +86,13 @@ impl From<OBJ> for Scene {
             }
         }
 
-        // FIXME: This is the same bs we have to do with textures, if the scene doesn't
-        // contain emissive triangles we have to push a dummy index...
+        // Push dummy emissive triangle index and texture if the buffers are empty, required by wgpu
         if scene.emissive_tris.is_empty() {
             scene.emissive_tris.push(0);
+        }
+
+        if scene.textures.is_empty() {
+            scene.textures.push(Texture::default());
         }
 
         return scene;
@@ -193,14 +195,14 @@ pub struct Material {
     pub emission: glam::Vec3,
     pub roughness: f32,
     pub metallic: f32,
-    pub transparency: f32,
+    pub opacity: f32,
     pub anisotropy: f32,
     pub clearcoat: f32,
     pub clearcoat_roughness: f32,
     pub a_x: f32, // Set during rendering
     pub a_y: f32, // Set during rendering
     pub base_color_tex_id: u32,
-    pub transparency_tex_id: u32,
+    pub opacity_tex_id: u32,
     pub roughness_tex_id: u32,
     pub metallic_tex_id: u32,
     pub emission_tex_id: u32,
@@ -218,14 +220,14 @@ impl Default for Material {
             emission: glam::Vec3::new(0.0, 0.0, 0.0),
             roughness: 0.5,
             metallic: 0.0,
-            transparency: 1.0,
+            opacity: 1.0,
             anisotropy: 0.0,
             clearcoat: 0.0,
             clearcoat_roughness: 0.03,
             a_x: 0.0,
             a_y: 0.0,
             base_color_tex_id: u32::MAX,
-            transparency_tex_id: u32::MAX,
+            opacity_tex_id: u32::MAX,
             roughness_tex_id: u32::MAX,
             metallic_tex_id: u32::MAX,
             emission_tex_id: u32::MAX,

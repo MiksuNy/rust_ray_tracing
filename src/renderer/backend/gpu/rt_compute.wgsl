@@ -56,14 +56,14 @@ struct Material {
     emission: vec3<f32>,
     roughness: f32,
     metallic: f32,
-    transparency: f32,
+    opacity: f32,
     anisotropy: f32,
     clearcoat: f32,
     clearcoat_roughness: f32,
     a_x: f32,
     a_y: f32,
     base_color_tex_id: u32,
-    transparency_tex_id: u32,
+    opacity_tex_id: u32,
     roughness_tex_id: u32,
     metallic_tex_id: u32,
     emission_tex_id: u32,
@@ -146,7 +146,7 @@ fn trace(ray: ptr<function, Ray>, rng_seed: ptr<function, u32>, max_ray_depth: u
             var material = materials[hit_info.material_id];
             set_surface_properties((*ray).direction, &hit_info, &material);
 
-            if material.transparency < rand_f32(rng_seed) {
+            if material.opacity < rand_f32(rng_seed) {
                 (*ray).origin = hit_info.point + (*ray).direction * EPSILON;
                 continue;
             }
@@ -497,9 +497,9 @@ fn set_surface_properties(ray_dir: vec3<f32>, hit_info: ptr<function, HitInfo>, 
         (*material).base_color = pow(sample_texture(material.base_color_tex_id, hit_info.uv).rgb, vec3<f32>(2.2f));
     }
 
-    // Transparency
-    if material.transparency_tex_id != 0xFFFFFFFF {
-        (*material).transparency = sample_texture(material.transparency_tex_id, hit_info.uv).a;
+    // Opacity
+    if material.opacity_tex_id != 0xFFFFFFFF {
+        (*material).opacity = sample_texture(material.opacity_tex_id, hit_info.uv).a;
     }
 
     // Roughness
