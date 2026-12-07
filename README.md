@@ -9,16 +9,19 @@
 - Custom BVH with [SweepSAH](https://github.com/BoyBaykiller/IDKEngine#good-bvhs-with-sweepsah) and [PreSplitting](https://github.com/BoyBaykiller/IDKEngine#better-bvhs-with-presplitting)
 - Textures and output images with [image](https://crates.io/crates/image)
 - Smooth shading with per-vertex normals
+- Disney BSDF without subsurface & sheen
 
 # Todo (in order of priority)
 - [ ] glTF support
 - [x] Proper BSDF system for materials
 - [ ] Add TLAS to the BVH
-- [ ] Improve BVH build speeds
 - [ ] Bring CPU backend to feature parity with offline GPU backend
 - [ ] Command line arguments for scenes and other parameters
+- [ ] Wavefront path tracing
 
 # Gallery
+#### Ajax model from https://github.com/mmacklin/tinsel/tree/master/data/meshes
+![](ajax_5_transmission.png)
 #### Damaged helmet model from https://github.com/KhronosGroup/glTF-Sample-Models/tree/main/2.0/DamagedHelmet
 ![](damaged_helmet.png)
 #### Car model from https://benedikt-bitterli.me/resources/
@@ -30,6 +33,7 @@
 - [This book series](https://raytracing.github.io/) is *the* best resource for anyone looking to start their own ray tracer.
 - A huge shout out to [this blog](https://jacco.ompf2.com/2022/04/13/how-to-build-a-bvh-part-1-basics/) for helping me make the BVH system for this project.
 - Sebastian Lague's [video series](https://www.youtube.com/watch?v=Qz0KTGYJtUk&list=PLFt_AvWsXl0dlgwe4JQ0oZuleqOTjmox3) on ray tracing.
+- [knightcrawler25's GLSL path tracer](https://github.com/knightcrawler25/GLSL-PathTracer) for Disney BSDF
 
 # Known issues
 - Some OBJ exporters might not work with this for various reasons (negative indices, etc.). The best way to get around this is to bring the model into Blender and export again.
