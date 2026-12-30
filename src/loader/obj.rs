@@ -183,7 +183,8 @@ impl OBJ {
                                 attribute.next().unwrap().parse().unwrap();
                         }
                         "d" => {
-                            new_material.1.opacity = attribute.next().unwrap().parse().unwrap();
+                            new_material.1.transparency =
+                                attribute.next().unwrap().parse().unwrap();
                         }
                         "aniso" => {
                             new_material.1.anisotropy = attribute.next().unwrap().parse().unwrap();
@@ -215,7 +216,7 @@ impl OBJ {
                                     texture_path.as_str(),
                                     obj,
                                     &mut new_material.1,
-                                    TextureType::Opacity,
+                                    TextureType::Transparency,
                                 );
                             }
                         }
@@ -304,8 +305,8 @@ impl OBJ {
             TextureType::BaseColor => {
                 material.base_color_tex_id = tex_id;
             }
-            TextureType::Opacity => {
-                material.opacity_tex_id = tex_id;
+            TextureType::Transparency => {
+                material.transparency_tex_id = tex_id;
             }
             TextureType::Roughness => {
                 material.roughness_tex_id = tex_id;
