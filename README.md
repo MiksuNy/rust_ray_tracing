@@ -30,15 +30,16 @@
 ![](salle_de_bain.png)
 
 # Resources & references
-- [This book series](https://raytracing.github.io/) is *the* best resource for anyone looking to start their own ray tracer.
-- A huge shout out to [this blog](https://jacco.ompf2.com/2022/04/13/how-to-build-a-bvh-part-1-basics/) for helping me make the BVH system for this project.
-- Sebastian Lague's [video series](https://www.youtube.com/watch?v=Qz0KTGYJtUk&list=PLFt_AvWsXl0dlgwe4JQ0oZuleqOTjmox3) on ray tracing.
+- [This book series](https://raytracing.github.io/) is *the* best resource for anyone looking to start their own ray tracer
+- A huge shout out to [this blog](https://jacco.ompf2.com/2022/04/13/how-to-build-a-bvh-part-1-basics/) for helping me make the BVH system for this project
+- Thanks to [BoyBaykiller](https://github.com/BoyBaykiller) for helping me add [SweepSAH](https://github.com/BoyBaykiller/IDKEngine#good-bvhs-with-sweepsah) and [PreSplitting](https://github.com/BoyBaykiller/IDKEngine#better-bvhs-with-presplitting) to the BVH
+- Sebastian Lague's [video series](https://www.youtube.com/watch?v=Qz0KTGYJtUk&list=PLFt_AvWsXl0dlgwe4JQ0oZuleqOTjmox3) on ray tracing
 - [knightcrawler25's GLSL path tracer](https://github.com/knightcrawler25/GLSL-PathTracer) for Disney BSDF
 
 # Known issues
-- Some OBJ exporters might not work with this for various reasons (negative indices, etc.). The best way to get around this is to bring the model into Blender and export again.
+- Some OBJ exporters might not work with this for various reasons (negative indices, etc.). The best way to get around this is to bring the model into Blender and export again
 
 # Contributing
 - Contributions are very much welcome :)
-- If you would like to contribute, open an issue on GitHub detailing what you're adding (or what you think should be added / improved / fixed).
-- I don't have any specific guidelines on how you should structure the code other than to try to follow the style and structure already in place, unless you think there's a better way.
+- If you would like to contribute, open an issue on GitHub detailing what you're adding (or what you think should be added / improved / fixed)
+- I don't have any specific guidelines on how you should structure the code other than to try to follow the style and structure already in place, unless you think there's a better way
