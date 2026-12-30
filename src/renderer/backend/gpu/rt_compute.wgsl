@@ -9,16 +9,16 @@ enable wgpu_binding_array;
 var rt_texture: texture_storage_2d<rgba32float, read_write>;
 
 @group(1) @binding(0)
-var <storage, read> triangles: array<Triangle>;
+var<storage, read> triangles: array<Triangle>;
 
 @group(1) @binding(1)
-var <storage, read> emissive_triangles: array<u32>;
+var<storage, read> emissive_triangles: array<u32>;
 
 @group(1) @binding(2)
-var <storage, read> bvh_nodes: array<Node>;
+var<storage, read> bvh_nodes: array<Node>;
 
 @group(1) @binding(3)
-var <storage, read> materials: array<Material>;
+var<storage, read> materials: array<Material>;
 
 @group(1) @binding(4)
 var textures: binding_array<texture_2d<f32>, 128>;
@@ -27,9 +27,9 @@ var textures: binding_array<texture_2d<f32>, 128>;
 var textures_array_sampler: sampler;
 
 @group(2) @binding(0)
-var <uniform> camera: Camera;
+var<uniform> camera: Camera;
 
-var <immediate> renderer_info: RendererInfo;
+var<immediate> renderer_info: RendererInfo;
 
 const PI = 3.1415926535f;
 const INV_PI = 0.3183098862f;
@@ -110,20 +110,27 @@ struct HitInfo {
 
 @compute @workgroup_size(8, 8, 1)
 fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
-    var rng_seed = renderer_info.current_sample * 6023u + (757283u * global_id.x + 872653746u * global_id.y);
+    var rng_seed = renderer_info.current_sample * 6023u
+        + (757283u * global_id.x + 872653746u * global_id.y);
     let tex_coords = vec2<u32>(global_id.xy);
 
-    let texture_dimensions = vec2<f32>(f32(textureDimensions(rt_texture).x), f32(textureDimensions(rt_texture).y));
+    let texture_dimensions = vec2<f32>(
+            f32(textureDimensions(rt_texture).x),
+            f32(textureDimensions(rt_texture).y),
+        );
     let aspect = texture_dimensions.x / texture_dimensions.y;
     let screen_coords = vec2<f32>(
-        ((f32(global_id.x) / texture_dimensions.x) * 2.0f - 1.0f) * aspect,
-        (f32(u32(texture_dimensions.y) - global_id.y) / texture_dimensions.y) * 2.0f - 1.0f
-    );
+            ((f32(global_id.x) / texture_dimensions.x) * 2.0f - 1.0f) * aspect,
+            (f32(u32(texture_dimensions.y) - global_id.y) / texture_dimensions.y) * 2.0f - 1.0f,
+        );
 
     var ray = Ray();
     ray.origin = camera.position;
-    let jitter = vec2<f32>(rand_f32(&rng_seed) * 2.0f - 1.0f, rand_f32(&rng_seed) * 2.0f - 1.0f) * 0.0005f;
-    ray.direction = (camera.look_at * normalize(vec4<f32>(-screen_coords.x + jitter.x, screen_coords.y + jitter.y, 1.0f, 0.0f))).xyz;
+    let jitter = vec2<f32>(rand_f32(&rng_seed) * 2.0f - 1.0f, rand_f32(&rng_seed) * 2.0f - 1.0f)
+        * 0.0005f;
+    ray.direction = (camera.look_at * normalize(
+                vec4<f32>(-screen_coords.x + jitter.x, screen_coords.y + jitter.y, 1.0f, 0.0f),
+            )).xyz;
 
     let rt_color = trace(&ray, &rng_seed, renderer_info.max_ray_depth);
     let accumulation_color = textureLoad(rt_texture, tex_coords).rgb;
@@ -153,7 +160,15 @@ fn trace(ray: ptr<function, Ray>, rng_seed: ptr<function, u32>, max_ray_depth: u
 
             var l = vec3<f32>(0.0f);
             var pdf: f32;
-            let f = sample_disney(hit_info, material, -(*ray).direction, hit_info.normal, &l, &pdf, rng_seed);
+            let f = sample_disney(
+                    hit_info,
+                    material,
+                    -(*ray).direction,
+                    hit_info.normal,
+                    &l,
+                    &pdf,
+                    rng_seed,
+                );
 
             if pdf > 0.0f {
                 ray_albedo *= max(vec3<f32>(0.0f), f / pdf);
@@ -190,7 +205,12 @@ fn trace(ray: ptr<function, Ray>, rng_seed: ptr<function, u32>, max_ray_depth: u
     return select(ray_throughput / f32(curr_ray_depth), ray_throughput, curr_ray_depth == 0u);
 }
 
-fn tint_colors(material: Material, eta: f32, f_0: ptr<function, f32>, c_spec_0: ptr<function, vec3<f32>>) {
+fn tint_colors(
+    material: Material,
+    eta: f32,
+    f_0: ptr<function, f32>,
+    c_spec_0: ptr<function, vec3<f32>>,
+) {
     let lum = luminance(material.base_color);
     let c_tint = select(vec3<f32>(1.0f), material.base_color / lum, lum > 0.0f);
 
@@ -200,7 +220,15 @@ fn tint_colors(material: Material, eta: f32, f_0: ptr<function, f32>, c_spec_0: 
     *c_spec_0 = *f_0 * mix(vec3<f32>(1.0f), c_tint, material.specular_tint);
 }
 
-fn sample_disney(hit_info: HitInfo, material: Material, v_in: vec3<f32>, n: vec3<f32>, l: ptr<function, vec3<f32>>, pdf: ptr<function, f32>, rng_seed: ptr<function, u32>) -> vec3<f32> {
+fn sample_disney(
+    hit_info: HitInfo,
+    material: Material,
+    v_in: vec3<f32>,
+    n: vec3<f32>,
+    l: ptr<function, vec3<f32>>,
+    pdf: ptr<function, f32>,
+    rng_seed: ptr<function, u32>,
+) -> vec3<f32> {
     *pdf = 0.0f;
 
     var v = to_local(hit_info.tbn, v_in);
@@ -236,7 +264,8 @@ fn sample_disney(hit_info: HitInfo, material: Material, v_in: vec3<f32>, n: vec3
     cdf[4] = cdf[3] + clearcoat_pr;
 
     var r = rand_f32(rng_seed);
-    if r < cdf[0] { // Diffuse
+    if r < cdf[0] {
+        // Diffuse
         *l = cosine_sample_hemisphere(rng_seed);
     } else if r < cdf[2] {
         var h = sample_ggx_vndf(v, material.a_x, material.a_y, rng_seed);
@@ -246,7 +275,8 @@ fn sample_disney(hit_info: HitInfo, material: Material, v_in: vec3<f32>, n: vec3
         }
 
         *l = normalize(reflect(-v, h));
-    } else if r < cdf[3] { // Specular
+    } else if r < cdf[3] {
+        // Specular
         var h = sample_ggx_vndf(v, material.a_x, material.a_y, rng_seed);
         let f = dielectric_fresnel(abs(dot(v, h)), hit_info.eta);
 
@@ -261,7 +291,8 @@ fn sample_disney(hit_info: HitInfo, material: Material, v_in: vec3<f32>, n: vec3
         } else {
             *l = normalize(refract(-v, h, hit_info.eta));
         }
-    } else { // Clearcoat
+    } else {
+        // Clearcoat
         var h = sample_gtr_1(material.clearcoat_roughness, rng_seed);
 
         if h.z < 0.0f {
@@ -277,7 +308,14 @@ fn sample_disney(hit_info: HitInfo, material: Material, v_in: vec3<f32>, n: vec3
     return eval_disney(hit_info, material, v, n, *l, pdf);
 }
 
-fn eval_disney(hit_info: HitInfo, material: Material, v_in: vec3<f32>, n: vec3<f32>, l_in: vec3<f32>, pdf: ptr<function, f32>) -> vec3<f32> {
+fn eval_disney(
+    hit_info: HitInfo,
+    material: Material,
+    v_in: vec3<f32>,
+    n: vec3<f32>,
+    l_in: vec3<f32>,
+    pdf: ptr<function, f32>,
+) -> vec3<f32> {
     *pdf = 0.0f;
     var f = vec3<f32>(0.0f);
 
@@ -331,7 +369,15 @@ fn eval_disney(hit_info: HitInfo, material: Material, v_in: vec3<f32>, n: vec3<f
     if dielectric_pr > 0.0f && should_reflect {
         let F = (dielectric_fresnel(v_dot_h, 1.0f / material.ior) - f_0) / (1.0f - f_0);
 
-        f += eval_disney_microfacet_reflection(l, v, h, mix(c_spec_0, vec3<f32>(1.0f), F), material, hit_info, &tmp_pdf) * dielectric_wt;
+        f += eval_disney_microfacet_reflection(
+                l,
+                v,
+                h,
+                mix(c_spec_0, vec3<f32>(1.0f), F),
+                material,
+                hit_info,
+                &tmp_pdf,
+            ) * dielectric_wt;
         *pdf += tmp_pdf * dielectric_pr;
     }
 
@@ -346,10 +392,26 @@ fn eval_disney(hit_info: HitInfo, material: Material, v_in: vec3<f32>, n: vec3<f
         let F = dielectric_fresnel(v_dot_h, hit_info.eta);
 
         if should_reflect {
-            f += eval_disney_microfacet_reflection(l, v, h, vec3<f32>(F), material, hit_info, &tmp_pdf) * glass_wt;
+            f += eval_disney_microfacet_reflection(
+                    l,
+                    v,
+                    h,
+                    vec3<f32>(F),
+                    material,
+                    hit_info,
+                    &tmp_pdf,
+                ) * glass_wt;
             *pdf += tmp_pdf * glass_pr * F;
         } else {
-            f += eval_disney_microfacet_refraction(l, v, h, vec3<f32>(F), material, hit_info, &tmp_pdf) * glass_wt;
+            f += eval_disney_microfacet_refraction(
+                    l,
+                    v,
+                    h,
+                    vec3<f32>(F),
+                    material,
+                    hit_info,
+                    &tmp_pdf,
+                ) * glass_wt;
             *pdf += tmp_pdf * glass_pr * (1.0f - F);
         }
     }
@@ -378,7 +440,13 @@ fn dielectric_fresnel(cos_theta_i: f32, eta: f32) -> f32 {
 }
 
 // TODO: Missing subsurface and sheen
-fn eval_disney_diffuse(l: vec3<f32>, v: vec3<f32>, h: vec3<f32>, material: Material, pdf: ptr<function, f32>) -> vec3<f32> {
+fn eval_disney_diffuse(
+    l: vec3<f32>,
+    v: vec3<f32>,
+    h: vec3<f32>,
+    material: Material,
+    pdf: ptr<function, f32>,
+) -> vec3<f32> {
     *pdf = 0.0f;
     if l.z <= 0.0f {
         return vec3<f32>(0.0f);
@@ -397,7 +465,13 @@ fn eval_disney_diffuse(l: vec3<f32>, v: vec3<f32>, h: vec3<f32>, material: Mater
     return INV_PI * material.base_color * (f_d + f_retro);
 }
 
-fn eval_disney_clearcoat(l: vec3<f32>, v: vec3<f32>, h: vec3<f32>, material: Material, pdf: ptr<function, f32>) -> vec3<f32> {
+fn eval_disney_clearcoat(
+    l: vec3<f32>,
+    v: vec3<f32>,
+    h: vec3<f32>,
+    material: Material,
+    pdf: ptr<function, f32>,
+) -> vec3<f32> {
     *pdf = 0.0f;
     if l.z <= 0.0f {
         return vec3<f32>(0.0f);
@@ -414,7 +488,15 @@ fn eval_disney_clearcoat(l: vec3<f32>, v: vec3<f32>, h: vec3<f32>, material: Mat
     return vec3<f32>(f) * d * g;
 }
 
-fn eval_disney_microfacet_reflection(l: vec3<f32>, v: vec3<f32>, h: vec3<f32>, f: vec3<f32>, material: Material, hit_info: HitInfo, pdf: ptr<function, f32>) -> vec3<f32> {
+fn eval_disney_microfacet_reflection(
+    l: vec3<f32>,
+    v: vec3<f32>,
+    h: vec3<f32>,
+    f: vec3<f32>,
+    material: Material,
+    hit_info: HitInfo,
+    pdf: ptr<function, f32>,
+) -> vec3<f32> {
     *pdf = 0.0f;
     if l.z <= 0.0f {
         return vec3<f32>(0.0f);
@@ -428,7 +510,15 @@ fn eval_disney_microfacet_reflection(l: vec3<f32>, v: vec3<f32>, h: vec3<f32>, f
     return f * d * g_2 / (4.0f * l.z * v.z);
 }
 
-fn eval_disney_microfacet_refraction(l: vec3<f32>, v: vec3<f32>, h: vec3<f32>, f: vec3<f32>, material: Material, hit_info: HitInfo, pdf: ptr<function, f32>) -> vec3<f32> {
+fn eval_disney_microfacet_refraction(
+    l: vec3<f32>,
+    v: vec3<f32>,
+    h: vec3<f32>,
+    f: vec3<f32>,
+    material: Material,
+    hit_info: HitInfo,
+    pdf: ptr<function, f32>,
+) -> vec3<f32> {
     *pdf = 0.0f;
     if l.z >= 0.0f {
         return vec3<f32>(0.0f);
@@ -446,7 +536,8 @@ fn eval_disney_microfacet_refraction(l: vec3<f32>, v: vec3<f32>, h: vec3<f32>, f
     let jacobian = abs(l_dot_h) / denom;
 
     *pdf = g_1 * max(0.0f, v_dot_h) * d * jacobian / v.z;
-    return pow(material.base_color, vec3<f32>(0.5f)) * (vec3<f32>(1.0f) - f) * d * g_2 * abs(v_dot_h) * jacobian * eta_2 / abs(l.z * v.z);
+    return pow(material.base_color, vec3<f32>(0.5f)) * (vec3<f32>(1.0f) - f) * d * g_2
+        * abs(v_dot_h) * jacobian * eta_2 / abs(l.z * v.z);
 }
 
 fn sqr(x: f32) -> f32 {
@@ -489,12 +580,19 @@ fn schlick_weight(u: f32) -> f32 {
 }
 
 // Helper function to set actual material properties and other parameters of the hit surface
-fn set_surface_properties(ray_dir: vec3<f32>, hit_info: ptr<function, HitInfo>, material: ptr<function, Material>) {
+fn set_surface_properties(
+    ray_dir: vec3<f32>,
+    hit_info: ptr<function, HitInfo>,
+    material: ptr<function, Material>,
+) {
     hit_info.eta = select(material.ior, 1.0f / material.ior, hit_info.front_face);
 
     // Base color
     if material.base_color_tex_id != 0xFFFFFFFF {
-        (*material).base_color = pow(sample_texture(material.base_color_tex_id, hit_info.uv).rgb, vec3<f32>(2.2f));
+        (*material).base_color = pow(
+                sample_texture(material.base_color_tex_id, hit_info.uv).rgb,
+                vec3<f32>(2.2f),
+            );
     }
 
     // Transparency
@@ -524,23 +622,35 @@ fn set_surface_properties(ray_dir: vec3<f32>, hit_info: ptr<function, HitInfo>, 
 
     // Emission
     if material.emission_tex_id != 0xFFFFFFFF {
-        (*material).emission = pow(sample_texture(material.emission_tex_id, hit_info.uv).rgb, vec3<f32>(2.2f));
+        (*material).emission = pow(
+                sample_texture(material.emission_tex_id, hit_info.uv).rgb,
+                vec3<f32>(2.2f),
+            );
     }
 
     // Build ONB from geometric normal
     var tangent: vec3<f32>;
     var bitangent: vec3<f32>;
     build_orthonormal_basis(hit_info.normal, &tangent, &bitangent);
-    (*hit_info).tbn = mat3x3<f32>(tangent, bitangent, hit_info.normal);
+    (*hit_info).tbn = mat3x3<f32>(
+            tangent,
+            bitangent,
+            hit_info.normal,
+        );
 
     // FIXME: Can cause a situation where a ray is reflected through a surface because this overrides the geometric normal
     if material.normal_tex_id != 0xFFFFFFFF {
-        let texture_normal = normalize(sample_texture(material.normal_tex_id, hit_info.uv).xyz * 2.0f - 1.0f);
+        let texture_normal =
+            normalize(sample_texture(material.normal_tex_id, hit_info.uv).xyz * 2.0f - 1.0f);
         (*hit_info).normal = normalize(to_world(hit_info.tbn, texture_normal));
 
         // Rebuild ONB from texture normal
         build_orthonormal_basis((*hit_info).normal, &tangent, &bitangent);
-        (*hit_info).tbn = mat3x3<f32>(tangent, bitangent, (*hit_info).normal);
+        (*hit_info).tbn = mat3x3<f32>(
+                tangent,
+                bitangent,
+                (*hit_info).normal,
+            );
     }
 }
 
@@ -566,7 +676,8 @@ fn intersect_tri(ray: Ray, tri: Triangle) -> HitInfo {
 
     var hit_info = HitInfo();
 
-    hit_info.has_hit = t > 0.0f && !(det < 0.0f && det > -0.0f) && !(u < 0.0f || u > 1.0f) && !(v < 0.0f || u + v > 1.0f);
+    hit_info.has_hit = t > 0.0f && !(det < 0.0f && det > -0.0f) && !(u < 0.0f || u > 1.0f)
+        && !(v < 0.0f || u + v > 1.0f);
     hit_info.point = fma(ray.direction, vec3<f32>(t), ray.origin);
     hit_info.distance = t;
 
@@ -624,7 +735,11 @@ fn traverse_bvh(ray: Ray) -> HitInfo {
         let intersect_right = hit_right && right_node.num_tris > 0u;
 
         if intersect_left || intersect_right {
-            let first = select(right_node.first_tri_or_child, left_node.first_tri_or_child, intersect_left);
+            let first = select(
+                    right_node.first_tri_or_child,
+                    left_node.first_tri_or_child,
+                    intersect_left,
+                );
             var end: u32;
             if !intersect_right {
                 end = left_node.first_tri_or_child + left_node.num_tris;
@@ -632,7 +747,7 @@ fn traverse_bvh(ray: Ray) -> HitInfo {
                 end = right_node.first_tri_or_child + right_node.num_tris;
             }
 
-            for (var i = first; i < end; i++) {
+            for(var i = first; i < end; i++) {
                 let temp_hit_info = intersect_tri(ray, triangles[i]);
                 if temp_hit_info.has_hit && temp_hit_info.distance < hit_info.distance {
                     hit_info = temp_hit_info;
@@ -646,11 +761,23 @@ fn traverse_bvh(ray: Ray) -> HitInfo {
         if traverse_left || traverse_right {
             if traverse_left && traverse_right {
                 let left_closer = dist_left < dist_right;
-                node_idx = select(right_node.first_tri_or_child, left_node.first_tri_or_child, left_closer);
-                stack[stack_ptr] = select(left_node.first_tri_or_child, right_node.first_tri_or_child, left_closer);
+                node_idx = select(
+                        right_node.first_tri_or_child,
+                        left_node.first_tri_or_child,
+                        left_closer,
+                    );
+                stack[stack_ptr] = select(
+                        left_node.first_tri_or_child,
+                        right_node.first_tri_or_child,
+                        left_closer,
+                    );
                 stack_ptr++;
             } else {
-                node_idx = select(right_node.first_tri_or_child, left_node.first_tri_or_child, traverse_left);
+                node_idx = select(
+                        right_node.first_tri_or_child,
+                        left_node.first_tri_or_child,
+                        traverse_left,
+                    );
             }
         } else {
             if stack_ptr == 0u {
@@ -689,7 +816,11 @@ fn debug_bvh(ray: Ray, factor: f32) -> vec3<f32> {
         let intersect_right = hit_right && right_node.num_tris > 0u;
 
         if intersect_left || intersect_right {
-            let first = select(right_node.first_tri_or_child, left_node.first_tri_or_child, intersect_left);
+            let first = select(
+                    right_node.first_tri_or_child,
+                    left_node.first_tri_or_child,
+                    intersect_left,
+                );
             var end: u32;
             if !intersect_right {
                 end = left_node.first_tri_or_child + left_node.num_tris;
@@ -698,7 +829,7 @@ fn debug_bvh(ray: Ray, factor: f32) -> vec3<f32> {
             }
             debug_value += f32(end - first) * 1.1f;
 
-            for (var i = first; i < end; i++) {
+            for(var i = first; i < end; i++) {
                 let temp_hit_info = intersect_tri(ray, triangles[i]);
                 if temp_hit_info.has_hit && temp_hit_info.distance < hit_info.distance {
                     hit_info = temp_hit_info;
@@ -712,11 +843,23 @@ fn debug_bvh(ray: Ray, factor: f32) -> vec3<f32> {
         if traverse_left || traverse_right {
             if traverse_left && traverse_right {
                 let left_closer = dist_left < dist_right;
-                node_idx = select(right_node.first_tri_or_child, left_node.first_tri_or_child, left_closer);
-                stack[stack_ptr] = select(left_node.first_tri_or_child, right_node.first_tri_or_child, left_closer);
+                node_idx = select(
+                        right_node.first_tri_or_child,
+                        left_node.first_tri_or_child,
+                        left_closer,
+                    );
+                stack[stack_ptr] = select(
+                        left_node.first_tri_or_child,
+                        right_node.first_tri_or_child,
+                        left_closer,
+                    );
                 stack_ptr++;
             } else {
-                node_idx = select(right_node.first_tri_or_child, left_node.first_tri_or_child, traverse_left);
+                node_idx = select(
+                        right_node.first_tri_or_child,
+                        left_node.first_tri_or_child,
+                        traverse_left,
+                    );
             }
         } else {
             if stack_ptr == 0u {
@@ -746,10 +889,10 @@ fn turbo_colormap(x_ptr: ptr<function, f32>) -> vec3<f32> {
     let v4 = vec4<f32>(1.0, x, x * x, x * x * x);
     let v2 = v4.zw * v4.z;
     return vec3<f32>(
-        dot(v4, kRedVec4)   + dot(v2, kRedVec2),
-        dot(v4, kGreenVec4) + dot(v2, kGreenVec2),
-        dot(v4, kBlueVec4)  + dot(v2, kBlueVec2)
-    );
+            dot(v4, kRedVec4) + dot(v2, kRedVec2),
+            dot(v4, kGreenVec4) + dot(v2, kGreenVec2),
+            dot(v4, kBlueVec4) + dot(v2, kBlueVec2),
+        );
 }
 
 // https://www.reedbeta.com/blog/quick-and-easy-gpu-random-numbers-in-d3d11/
@@ -773,7 +916,8 @@ fn rand_point_on_tri(tri: Triangle, rng_seed: ptr<function, u32>) -> vec3<f32> {
         u = 1.0f - u;
         v = 1.0f - v;
     }
-    return tri.vertices[0].position + u * (tri.vertices[1].position - tri.vertices[0].position) + v * (tri.vertices[2].position - tri.vertices[0].position);
+    return tri.vertices[0].position + u * (tri.vertices[1].position - tri.vertices[0].position)
+        + v * (tri.vertices[2].position - tri.vertices[0].position);
 }
 
 fn sample_texture(index: u32, uv: vec2<f32>) -> vec4<f32> {
@@ -787,7 +931,11 @@ fn sample_ggx_vndf(ve: vec3<f32>, a_x: f32, a_y: f32, rng_seed: ptr<function, u3
     let Vh = normalize(vec3<f32>(a_x * ve.x, a_y * ve.y, ve.z));
 
     let lensq = Vh.x * Vh.x + Vh.y * Vh.y;
-    let T1 = select(vec3<f32>(1.0f, 0.0f, 0.0f), vec3<f32>(-Vh.y, Vh.x, 0.0f) * inverseSqrt(lensq), lensq > 0.0f);
+    let T1 = select(
+            vec3<f32>(1.0f, 0.0f, 0.0f),
+            vec3<f32>(-Vh.y, Vh.x, 0.0f) * inverseSqrt(lensq),
+            lensq > 0.0f,
+        );
     let T2 = cross(Vh, T1);
 
     let r = sqrt(u1);
@@ -838,7 +986,6 @@ fn uniform_sample_hemisphere(rng_seed: ptr<function, u32>) -> vec3<f32> {
     return vec3<f32>(r * cos(phi), r * sin(phi), r_1);
 }
 
-
 fn to_local(tbn: mat3x3<f32>, world: vec3<f32>) -> vec3<f32> {
     return transpose(tbn) * world;
 }
@@ -847,8 +994,16 @@ fn to_world(tbn: mat3x3<f32>, local: vec3<f32>) -> vec3<f32> {
     return tbn * local;
 }
 
-fn build_orthonormal_basis(normal: vec3<f32>, tangent: ptr<function, vec3<f32>>, bitangent: ptr<function, vec3<f32>>) {
-    let up = select(vec3<f32>(1.0f, 0.0f, 0.0f), vec3<f32>(0.0f, 0.0f, 1.0f), abs(normal.z) < 0.9999999f);
+fn build_orthonormal_basis(
+    normal: vec3<f32>,
+    tangent: ptr<function, vec3<f32>>,
+    bitangent: ptr<function, vec3<f32>>,
+) {
+    let up = select(
+            vec3<f32>(1.0f, 0.0f, 0.0f),
+            vec3<f32>(0.0f, 0.0f, 1.0f),
+            abs(normal.z) < 0.9999999f,
+        );
     *tangent = normalize(cross(up, normal));
     *bitangent = cross(normal, *tangent);
 }
